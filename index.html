@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#171b24">
+  <meta name="description" content="Интерактивный конструктор логических схем и микроконтроллеров.">
+  <title>Microchip Creator & Programmer</title>
+  <link rel="stylesheet" href="./styles/main.css">
+  <script type="module" src="./scripts/main.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Microchip Creator">
+        <div class="brand__mark" aria-hidden="true">M<span>+</span></div>
+        <div class="brand__copy">
+          <strong>MICROCHIP</strong>
+          <span>CREATOR & PROGRAMMER</span>
+        </div>
+      </div>
+
+      <div class="project-meta">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="projectNameText">Мой проект</span>
+        <span class="project-meta__divider">/</span>
+        <span class="project-meta__muted" id="projectSaveState">Автосохранение включено</span>
+      </div>
+
+      <nav class="topbar__actions" aria-label="Управление проектом и симуляцией">
+        <button class="action-button" id="saveProject" type="button" title="Сохранить проект в LocalStorage">
+          <span aria-hidden="true">↧</span> Сохранить
+        </button>
+        <button class="action-button" id="loadProject" type="button" title="Загрузить проект из LocalStorage">
+          <span aria-hidden="true">↥</span> Загрузить
+        </button>
+        <button class="action-button action-button--subtle" id="openLessonModal" type="button" title="Открыть учебные задания">▤ Задания</button>
+        <span class="topbar__separator" aria-hidden="true"></span>
+        <button class="action-button action-button--danger" id="clearWorkspace" type="button">
+          <span aria-hidden="true">⌫</span> Очистить
+        </button>
+        <button class="action-button action-button--primary" id="runSimulation" type="button" title="Запустить непрерывную симуляцию">
+          <span aria-hidden="true">▶</span> Запустить
+        </button>
+        <button class="action-button" id="stopSimulation" type="button" disabled title="Остановить симуляцию">
+          <span aria-hidden="true">■</span> Стоп
+        </button>
+        <button class="action-button" id="stepSimulation" type="button" title="Выполнить один такт">
+          <span aria-hidden="true">▷|</span> Шаг
+        </button>
+      </nav>
+    </header>
+
+    <main class="main-layout">
+      <aside class="sidebar sidebar--library" aria-labelledby="libraryHeading">
+        <div class="panel-resizer panel-resizer--right" id="resizeLibrary" role="separator" aria-orientation="vertical" aria-label="Ширина библиотеки" tabindex="0" title="Потяните, чтобы изменить ширину (двойной щелчок — по умолчанию)"></div>
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">COMPONENTS</p>
+            <h1 id="libraryHeading">Библиотека</h1>
+          </div>
+          <span class="panel-count" id="libraryCount">10</span>
+        </div>
+
+        <label class="search-box" for="componentSearch">
+          <span aria-hidden="true">⌕</span>
+          <input id="componentSearch" type="search" placeholder="Найти компонент..." autocomplete="off">
+          <kbd>Ctrl K</kbd>
+        </label>
+
+        <div class="library-list" id="componentLibrary" aria-label="Каталог компонентов"></div>
+        <div class="sidebar-footnote"><span class="keyboard-hint">DRAG</span> Перетащите компонент на поле · поиск по каталогу</div>
+      </aside>
+
+      <section class="workspace-panel" aria-label="Рабочая область схемы">
+        <div class="workspace-toolbar">
+          <div class="workspace-toolbar__left">
+            <span class="workspace-mode"><span class="workspace-mode__dot"></span> РЕДАКТОР СХЕМ</span>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <span class="workspace-hint">Drag-компоненты · соединяйте выходы с входами · Del — удалить</span>
+          </div>
+          <div class="workspace-toolbar__right">
+            <button class="action-button action-button--subtle" id="addExampleCircuit" type="button" title="Добавить логическую схему Button + 5V → AND → LED">＋ Пример логики</button>
+            <button class="action-button action-button--subtle" id="addMcuExampleCircuit" type="button" title="Добавить пример прошивки MCU: кнопка управляет LED">＋ Пример MCU</button>
+            <select class="action-button action-button--subtle demo-select" id="demoSelect" aria-label="Загрузить демо-схему смешанной симуляции" title="Готовые схемы: SPICE, осциллограф, сдвиговые регистры, клавиатура">
+              <option value="">＋ Демо-схемы…</option>
+            </select>
+            <button class="icon-button" id="zoomOut" type="button" aria-label="Уменьшить масштаб" title="Уменьшить масштаб">−</button>
+            <output class="zoom-value" id="zoomValue" aria-live="polite">100%</output>
+            <button class="icon-button" id="zoomIn" type="button" aria-label="Увеличить масштаб" title="Увеличить масштаб">+</button>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <button class="icon-button" id="resetView" type="button" aria-label="Вернуть вид по умолчанию" title="Сбросить вид">⌖</button>
+          </div>
+        </div>
+
+        <div class="workspace-viewport" id="workspaceViewport" tabindex="0" aria-label="Поле для размещения компонентов. Колесо мыши меняет масштаб, правая кнопка или перетаскивание фона перемещает поле.">
+          <div class="workspace-world" id="workspaceWorld">
+            <svg class="wires-layer" id="wiresLayer" role="group" aria-label="Слой электрических соединений" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <filter id="wireGlow" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="3" result="blur"></feGaussianBlur>
+                  <feMerge><feMergeNode in="blur"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+                </filter>
+              </defs>
+            </svg>
+            <div class="component-layer" id="componentLayer"></div>
+          </div>
+          <div class="canvas-empty-state" id="emptyState">
+            <div class="empty-state__symbol" aria-hidden="true">⌁</div>
+            <strong>Рабочее поле пусто</strong>
+            <span>Перетащите сюда первый компонент</span>
+            <span class="empty-state__tip">Колесо мыши — масштаб · Правая кнопка — перемещение</span>
+          </div>
+          <div class="canvas-coordinates" id="canvasCoordinates">X: 0&nbsp;&nbsp; Y: 0</div>
+        </div>
+        <footer class="workspace-statusbar">
+          <span><i class="statusbar-indicator"></i> <span id="appStatusMessage">Готов к работе</span></span>
+          <span class="statusbar-center">Провод: выход → вход · ESC — отмена</span>
+          <span id="componentStatus">Компонентов: 0</span>
+        </footer>
+      </section>
+
+      <aside class="sidebar sidebar--inspector" aria-label="Свойства и редактор кода">
+        <div class="panel-resizer panel-resizer--left" id="resizeInspector" role="separator" aria-orientation="vertical" aria-label="Ширина правой панели" tabindex="0" title="Потяните, чтобы изменить ширину (двойной щелчок — по умолчанию)"></div>
+        <div class="inspector-tabs" role="tablist" aria-label="Панели инспектора">
+          <button class="inspector-tab is-active" id="propertiesTab" type="button" role="tab" aria-selected="true" aria-controls="propertiesPanel" data-tab="properties">Свойства</button>
+          <button class="inspector-tab" id="codeTab" type="button" role="tab" aria-selected="false" aria-controls="codePanel" data-tab="code">Редактор кода</button>
+        </div>
+
+        <section class="inspector-content" id="propertiesPanel" role="tabpanel" aria-labelledby="propertiesTab" data-panel="properties">
+          <div class="panel-heading panel-heading--compact">
+            <div><p class="eyebrow">INSPECTOR</p><h2>Параметры</h2></div>
+            <span class="property-icon" aria-hidden="true">⌘</span>
+          </div>
+          <div class="selection-empty" id="selectionEmpty">
+            <div class="selection-empty__icon" aria-hidden="true">◇</div>
+            <strong>Компонент не выбран</strong>
+            <span>Выберите элемент на рабочем поле, чтобы увидеть его параметры</span>
+          </div>
+          <div class="properties-form" id="propertiesForm" hidden>
+            <div class="selected-component-card">
+              <span class="selected-component-card__icon" id="selectedIcon">◈</span>
+              <div><strong id="selectedName">Компонент</strong><small id="selectedType">Тип компонента</small></div>
+            </div>
+            <label class="field-label" for="componentName">Имя компонента</label>
+            <input class="text-field" id="componentName" type="text" value="Компонент">
+            <label class="field-label" for="componentId">Идентификатор</label>
+            <input class="text-field text-field--mono" id="componentId" type="text" readonly>
+            <label class="field-label">Положение на поле</label>
+            <div class="component-position" id="componentPosition">X: 0 · Y: 0</div>
+            <label class="field-label">Пины компонента</label>
+            <div class="selected-pins-list" id="selectedPinsList"></div>
+            <div id="componentDynamicProperties" class="component-dynamic-properties"></div>
+            <div class="runtime-controls" id="buttonSignalControl" hidden>
+              <label class="field-label">Сигнал кнопки</label>
+              <div class="runtime-control-row">
+                <span class="runtime-current" id="buttonSignalValue">LOW · 0</span>
+                <button class="action-button action-button--subtle" id="toggleButtonSignal" type="button">Переключить</button>
+              </div>
+              <p class="runtime-help">Кнопка работает как фиксируемый цифровой переключатель. Изменение применяется на следующем такте.</p>
+            </div>
+            <button class="action-button action-button--danger delete-selected" id="deleteSelected" type="button">⌫ Удалить компонент</button>
+            <div class="inspector-note">Чтобы соединить элементы, нажмите на выходной пин, затем на входной. Выход может разветвляться, вход принимает один источник.</div>
+          </div>
+          <div class="wire-properties" id="wireProperties" hidden>
+            <div class="selected-component-card">
+              <span class="selected-component-card__icon">⌁</span>
+              <div><strong>Электрическое соединение</strong><small>Ориентированная связь</small></div>
+            </div>
+            <p class="wire-description" id="wireDescription"></p>
+            <div class="wire-tools">
+              <label class="field-label" for="wireStyle">Стиль провода</label>
+              <select id="wireStyle" class="text-field">
+                <option value="smooth">Плавная кривая</option>
+                <option value="straight">Ломаная линия</option>
+                <option value="orthogonal">Прямые углы (как на плате)</option>
+              </select>
+              <small class="wire-bend-info" id="wireBendInfo"></small>
+              <button class="action-button action-button--subtle" id="straightenWire" type="button">↺ Выпрямить провод</button>
+              <div class="inspector-note">Тяните провод за любое место — появится изгиб. Двойной щелчок по проводу добавляет точку, по точке — удаляет её. Alt отключает привязку к сетке.</div>
+            </div>
+            <button class="action-button action-button--danger delete-selected" id="deleteSelectedWire" type="button">⌫ Удалить соединение</button>
+            <div class="inspector-note">Провод хранится в графе схемы как направленная связь от выходного пина к входному.</div>
+          </div>
+        </section>
+
+        <section class="inspector-content code-panel" id="codePanel" role="tabpanel" aria-labelledby="codeTab" data-panel="code" hidden>
+          <div class="panel-heading panel-heading--compact">
+            <div><p class="eyebrow">FIRMWARE</p><h2>Код контроллера</h2></div>
+            <span class="language-chip">µC</span>
+          </div>
+          <div class="firmware-target" id="firmwareTarget">Контроллер не выбран — добавьте MCU на поле</div>
+          <div class="editor-toolbar"><span>main.mcu</span><span>Microchip C · Arduino API</span></div>
+          <div class="code-editor-wrap">
+            <pre class="code-highlight" id="codeHighlight" aria-hidden="true"><code></code></pre>
+            <textarea id="codeEditor" class="code-editor" spellcheck="false" aria-label="Редактор прошивки микроконтроллера" disabled></textarea>
+          </div>
+          <div class="firmware-actions">
+            <button class="action-button action-button--subtle" id="validateFirmware" type="button" disabled>✓ Проверить код</button>
+            <button class="action-button action-button--primary" id="uploadFirmware" type="button" disabled>⇧ Загрузить в MCU</button>
+          </div>
+          <p class="firmware-status" id="firmwareStatus" role="status" aria-live="polite">Выберите микроконтроллер, чтобы редактировать прошивку.</p>
+          <div class="editor-help">
+            <strong>GPIO:</strong> <code>pinMode()</code>, <code>digitalRead()</code>, <code>digitalWrite()</code>, <code>analogRead()</code>, <code>analogWrite()</code>, <code>delay()</code>.<br>
+            <strong>Периферия:</strong> <code>servoWrite()</code>, <code>tone()</code>, <code>lcdPrint()</code>, <code>i2cWrite()</code>, <code>spiTransfer()</code>, <code>serialPrint()</code>, <code>map()</code>, <code>constrain()</code>.<br>
+            <strong>Шины и биты:</strong> <code>shiftOut()</code>, <code>shiftIn()</code>, <code>bitRead()</code>, <code>bitWrite()</code>, <code>micros()</code>, <code>delayMicroseconds()</code>, <code>random()</code>, <code>attachInterrupt(D2/D3, функция, RISING|FALLING|CHANGE)</code>.<br>
+            <strong>Язык:</strong> <code>for</code>, <code>while</code>, функции с <code>return</code>, массивы, <code>&amp; | ^ ~ &lt;&lt; &gt;&gt;</code>, <code>?:</code>, <code>0b1010</code>.<br>
+            <strong>Arduino Uno/Nano:</strong> D0–D13, A0–A5; PWM: D3, D5, D6, D9, D10, D11. I2C: A4/A5; SPI: D10–D13; UART: D0/D1.
+          </div>
+          <section class="developer-tools" aria-label="Отладчик микроконтроллера">
+            <div class="developer-tools__tabs" role="tablist" aria-label="Инструменты отладки">
+              <button type="button" class="developer-tools__tab is-active" data-dev-tab="debug">Отладчик</button>
+              <button type="button" class="developer-tools__tab" data-dev-tab="serial">Serial Monitor</button>
+              <button type="button" class="developer-tools__tab" data-dev-tab="peripherals">Периферия</button>
+              <button type="button" class="developer-tools__tab" data-dev-tab="spice">SPICE</button>
+            </div>
+            <pre class="debugger-output" id="mcuDebugger" data-dev-panel="debug">Выберите контроллер и запустите симуляцию.</pre>
+            <div class="serial-monitor" id="serialMonitor" data-dev-panel="serial" hidden><div class="serial-monitor__toolbar"><span id="serialBaud">9600 baud</span><button type="button" class="mini-button" id="clearSerial">Очистить</button></div><pre id="serialOutput">Serial Monitor готов к приёму данных.</pre></div>
+            <div class="peripheral-preview" id="peripheralPreview" data-dev-panel="peripherals" hidden>Подключённые дисплеи и модули появятся здесь.</div>
+            <div class="spice-panel" id="spicePanel" data-dev-panel="spice" hidden>
+              <div class="spice-panel__toolbar">
+                <button type="button" class="mini-button" id="exportSpice" title="Скачать нетлист .cir для ngspice / LTspice">⇩ Экспорт .cir</button>
+                <label class="spice-panel__toggle"><input type="checkbox" id="analogToggle" checked> SPICE-ядро</label>
+              </div>
+              <div class="spice-panel__ac">
+                <select id="acNet" class="mini-select" aria-label="Узел для AC-анализа"><option value="">Узел…</option></select>
+                <button type="button" class="mini-button" id="runAc" title="Частотный анализ: источник — генератор сигналов">∿ Анализ AC (Боде)</button>
+              </div>
+              <canvas id="bodeCanvas" class="bode-canvas" width="460" height="170" hidden></canvas>
+              <pre id="spiceNets">Запустите симуляцию схемы с резисторами, конденсаторами или транзисторами.</pre>
+            </div>
+          </section>
+        </section>
+        <div class="panel-resizer panel-resizer--top" id="resizeMonitor" role="separator" aria-orientation="horizontal" aria-label="Высота монитора симуляции" tabindex="0" title="Потяните, чтобы изменить высоту монитора"></div>
+        <section class="simulation-monitor" aria-label="Монитор симуляции">
+          <div class="simulation-monitor__heading">
+            <div><p class="eyebrow">RUNTIME</p><strong>Монитор симуляции</strong></div>
+            <span class="simulation-badge" id="simulationMode">ОСТАНОВЛЕНА</span>
+          </div>
+          <div class="simulation-stats">
+            <div><small>ТАКТ</small><strong id="simulationTick">0</strong></div>
+            <div><small>ИНТЕРВАЛ</small><strong>100 мс</strong></div>
+          </div>
+          <p class="simulation-summary" id="simulationSummary">Запустите схему или выполните один такт.</p>
+          <div class="simulation-diagnostics" id="simulationDiagnostics" role="status" aria-live="polite">
+            <span class="diagnostic-empty">Диагностика появится после запуска.</span>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+  <section class="lesson-modal" id="lessonModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="lessonModalTitle">
+    <div class="lesson-modal__backdrop" data-close-lesson></div>
+    <div class="lesson-modal__window">
+      <header class="lesson-modal__header"><div><p class="eyebrow">MICROCHIP ACADEMY</p><h2 id="lessonModalTitle">Учебные задания</h2><p>Соберите схему, напишите прошивку и проверьте решение автоматически.</p></div><button class="icon-button" type="button" data-close-lesson aria-label="Закрыть">×</button></header>
+      <div class="lesson-modal__body"><aside class="lesson-list" id="lessonList"></aside><article class="lesson-details" id="lessonDetails"><p class="diagnostic-empty">Выберите задание слева.</p></article></div>
+      <footer class="lesson-modal__footer"><span id="lessonProgress">Выполнено: 0 / 9</span><button class="action-button action-button--primary" id="checkLesson" type="button" disabled>✓ Проверить решение</button></footer>
+    </div>
+  </section>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

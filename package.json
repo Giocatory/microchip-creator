@@ -1,0 +1,11 @@
+{
+  "name": "microchip-creator-programmer",
+  "version": "0.7.1",
+  "private": true,
+  "type": "module",
+  "description": "Browser mixed-signal electronics lab: SPICE-class analog solver (MNA), event-driven digital ICs, Arduino firmware VM, virtual instruments.",
+  "scripts": {
+    "check": "node ./scripts/check-project.js && node ./scripts/check-spice-core.js && node ./scripts/check-mixed-signal.js && node ./scripts/check-boards.js && node ./scripts/check-python.js && node ./scripts/check-ui-logic.js && node ./scripts/check-catalog.js",
+    "e2e": "python3 ./scripts/e2e/ui.e2e.py && python3 ./scripts/e2e/regression.e2e.py && python3 ./scripts/e2e/flows.e2e.py && python3 ./scripts/e2e/sweep.e2e.py"
+  }
+}
